@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qrshare-backend
+  namespace: qrshare
+  labels:
+    app: qrshare-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: qrshare-backend
+  template:
+    metadata:
+      labels:
+        app: qrshare-backend
+    spec:
+      containers:
+        - name: api
+          image: 934267886860.dkr.ecr.ap-southeast-2.amazonaws.com/qrshare:backend-v1
+          ports:
+            - name: http
+              containerPort: 4000
+          env:
+            - name: PORT
+              value: "4000"
+            - name: AWS_REGION
+              value: "ap-southeast-2"
+            - name: S3_BUCKET
+              value: "qrshare-media-934267886860"
+            - name: DDB_TABLE
+              value: "qrshare-main"
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 4000
+            initialDelaySeconds: 4
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 4000
+            initialDelaySeconds: 8
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: qrshare-backend-svc
+  namespace: qrshare
+  labels:
+    app: qrshare-backend
+spec:
+  type: ClusterIP
+  selector:
+    app: qrshare-backend
+  ports:
+    - name: http
+      protocol: TCP
+      port: 4000
+      targetPort: 4000
